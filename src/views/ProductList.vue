@@ -2,13 +2,17 @@
 import { ref, onMounted } from 'vue'
 import apiClient from '../api.js'
 import { formatPrice } from '../utils/format.js'
+import Pagination from '../components/Pagination.vue'
 
 const products = ref([])
 const categories = ref([])
+const keyword = ref('')
 const selectedCategoryId = ref('')
 const loading = ref(true)
 const errorMessage = ref('')
 const deletingId = ref(null)
+const currentPage = ref(0)
+const totalPages = ref(0)
 
 const fetchCategories = async () => {
   try {
@@ -23,11 +27,16 @@ const fetchProducts = async () => {
   loading.value = true
   errorMessage.value = ''
   try {
-    const url = selectedCategoryId.value
-      ? `/admin/products/category/${selectedCategoryId.value}`
-      : '/admin/products'
-    const response = await apiClient.get(url)
-    products.value = response.data
+    const response = await apiClient.get('/admin/products/search', {
+      params: {
+        keyword: keyword.value || undefined,
+        categoryId: selectedCategoryId.value || undefined,
+        page: currentPage.value,
+        size: 10
+      }
+    })
+    products.value = response.data.content
+    totalPages.value = response.data.totalPages
   } catch (error) {
     errorMessage.value = error.response?.data?.error || 'Không tải được danh sách sản phẩm'
   } finally {
@@ -37,6 +46,21 @@ const fetchProducts = async () => {
 
 onMounted(fetchCategories)
 onMounted(fetchProducts)
+
+const handleCategoryChange = () => {
+  currentPage.value = 0
+  fetchProducts()
+}
+
+const handleSearch = () => {
+  currentPage.value = 0
+  fetchProducts()
+}
+
+const handlePageChange = (page) => {
+  currentPage.value = page
+  fetchProducts()
+}
 
 const handleDelete = async (id) => {
   if (!confirm('Bạn có chắc muốn xóa?')) return
@@ -66,10 +90,13 @@ const handleDelete = async (id) => {
 
     <div style="margin-bottom: 20px;">
       <label style="margin-right: 10px;">Lọc theo danh mục:</label>
-      <select v-model="selectedCategoryId" @change="fetchProducts" style="padding: 8px;">
+      <select v-model="selectedCategoryId" @change="handleCategoryChange" style="padding: 8px;">
         <option value="">Tất cả</option>
         <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.name }}</option>
       </select>
+      <input v-model="keyword" type="text" placeholder="Tìm theo tên..."
+        style="padding: 8px; margin-left: 20px; margin-right: 10px;" />
+      <button @click="handleSearch" style="padding: 8px 16px; cursor: pointer;">Tìm kiếm</button>
     </div>
 
     <div v-if="errorMessage" style="color: red; margin-bottom: 15px; font-weight: 500;">
@@ -117,6 +144,8 @@ const handleDelete = async (id) => {
           </tr>
         </tbody>
       </table>
+
+      <Pagination :current-page="currentPage" :total-pages="totalPages" @page-change="handlePageChange" />
     </div>
   </div>
 </template>

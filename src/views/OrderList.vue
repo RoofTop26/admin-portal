@@ -2,17 +2,21 @@
 import { ref, onMounted } from 'vue'
 import apiClient from '../api.js'
 import { formatPrice } from '../utils/format.js'
+import Pagination from '../components/Pagination.vue'
 
 const orders = ref([])
 const loading = ref(true)
 const errorMessage = ref('')
+const currentPage = ref(0)
+const totalPages = ref(0)
 
 const fetchOrders = async () => {
   loading.value = true
   errorMessage.value = ''
   try {
-    const response = await apiClient.get('/admin/orders')
-    orders.value = response.data
+    const response = await apiClient.get(`/admin/orders?page=${currentPage.value}&size=10`)
+    orders.value = response.data.content
+    totalPages.value = response.data.totalPages
   } catch (error) {
     errorMessage.value = error.response?.data?.error || 'Không tải được danh sách đơn hàng'
   } finally {
@@ -21,6 +25,11 @@ const fetchOrders = async () => {
 }
 
 onMounted(fetchOrders)
+
+const handlePageChange = (page) => {
+  currentPage.value = page
+  fetchOrders()
+}
 
 const handleConfirm = async (id) => {
   if (!confirm('Bạn có chắc muốn xác nhận đơn hàng này?')) return
@@ -96,6 +105,8 @@ const handleCancel = async (id) => {
           </tr>
         </tbody>
       </table>
+
+      <Pagination :current-page="currentPage" :total-pages="totalPages" @page-change="handlePageChange" />
     </div>
   </div>
 </template>
