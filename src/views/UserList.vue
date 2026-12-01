@@ -1,17 +1,21 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import apiClient from '../api.js'
+import Pagination from '../components/Pagination.vue'
 
 const users = ref([])
 const loading = ref(true)
 const errorMessage = ref('')
 const deletingId = ref(null)
+const currentPage = ref(0)
+const totalPages = ref(0)
 
 const fetchUsers = async () => {
   loading.value = true
   try {
-    const response = await apiClient.get('/admin/users')
-    users.value = response.data
+    const response = await apiClient.get(`/admin/users?page=${currentPage.value}&size=10`)
+    users.value = response.data.content
+    totalPages.value = response.data.totalPages
   } catch (error) {
     errorMessage.value = error.response?.data?.error || 'Không tải được danh sách user'
   } finally {
@@ -20,6 +24,11 @@ const fetchUsers = async () => {
 }
 
 onMounted(fetchUsers)
+
+const handlePageChange = (page) => {
+  currentPage.value = page
+  fetchUsers()
+}
 
 const handleDelete = async (id) => {
   if (!confirm('Bạn có chắc muốn xóa?')) return
@@ -90,6 +99,8 @@ const handleDelete = async (id) => {
           </tr>
         </tbody>
       </table>
+
+      <Pagination :current-page="currentPage" :total-pages="totalPages" @page-change="handlePageChange" />
     </div>
   </div>
 </template>
