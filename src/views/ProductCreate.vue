@@ -14,6 +14,8 @@ const categoryId = ref('')
 const categories = ref([])
 const errorMessage = ref('')
 const submitting = ref(false)
+const selectedFile = ref(null)
+const uploading = ref(false)
 
 const fetchCategories = async () => {
   try {
@@ -25,6 +27,27 @@ const fetchCategories = async () => {
 }
 
 onMounted(fetchCategories)
+
+const handleFileChange = (event) => {
+  selectedFile.value = event.target.files[0]
+}
+
+const handleUpload = async () => {
+  uploading.value = true
+  errorMessage.value = ''
+  try {
+    const formData = new FormData()
+    formData.append('file', selectedFile.value)
+    const response = await apiClient.post('/admin/products/upload-image', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
+    imageUrl.value = apiClient.defaults.baseURL + response.data.url
+  } catch (error) {
+    errorMessage.value = error.response?.data?.error || 'Upload ảnh thất bại'
+  } finally {
+    uploading.value = false
+  }
+}
 
 const handleSubmit = async () => {
   submitting.value = true
@@ -71,6 +94,13 @@ const handleSubmit = async () => {
       <div style="margin-bottom: 15px;">
         <label style="display: block; margin-bottom: 5px;">Image URL:</label>
         <input v-model="imageUrl" type="text" style="width: 100%; padding: 8px; box-sizing: border-box;" />
+        <div style="margin-top: 8px;">
+          <input type="file" @change="handleFileChange" />
+          <button type="button" @click="handleUpload" :disabled="!selectedFile || uploading" style="padding: 5px 10px; cursor: pointer;">
+            {{ uploading ? 'Đang upload...' : 'Upload ảnh' }}
+          </button>
+        </div>
+        <img v-if="imageUrl" :src="imageUrl" style="max-width: 200px; margin-top: 8px;" />
       </div>
       <div style="margin-bottom: 15px;">
         <label style="display: block; margin-bottom: 5px;">Status:</label>
